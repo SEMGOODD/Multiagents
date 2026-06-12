@@ -1,0 +1,13 @@
+{
+  "id": "autonomous_ci",
+  "name": "Pipeline d'Intégration Continue Autonome",
+  "description": "Clone un dépôt Git, exécute les tests unitaires, corrige les fichiers en cas d'échec de la CI, et repousse le code corrigé.",
+  "version": "1.0.0",
+  "author": "Ayoub",
+  "entry_point": "graph.py:run_ci_pipeline",
+  "blocked_tokens": 6000,
+  "inputs": {
+    "repo_url": "string",
+    "branch": "string"
+  }
+}

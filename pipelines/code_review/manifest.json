@@ -1,0 +1,14 @@
+{
+  "id": "code_review",
+  "name": "Revue de Code Automatisée",
+  "description": "Analyse un code ou un fichier PDF, détecte les bugs, propose des suggestions et génère un rapport pédagogique.",
+  "version": "1.0.0",
+  "author": "Ayoub",
+  "entry_point": "graph.py:run_code_review",
+  "inputs": {
+    "student_id": "string",
+    "file_path": "string",
+    "raw_code": "string",
+    "language": "string"
+  }
+}

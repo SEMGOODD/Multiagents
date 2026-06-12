@@ -1,0 +1,9 @@
+FROM python:3.12-alpine
+
+WORKDIR /app
+
+RUN apk add --no-cache build-base nodejs npm openjdk21
+
+RUN pip install --no-cache-dir pytest==8.0.0
+
+CMD ["sh"]

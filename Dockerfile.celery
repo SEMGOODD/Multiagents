@@ -1,0 +1,18 @@
+FROM python:3.12-slim
+
+WORKDIR /app
+
+RUN apt-get update && apt-get install -y --no-install-recommends curl git \
+    && curl -fsSL https://download.docker.com/linux/static/stable/x86_64/docker-24.0.9.tgz | tar zxvf - --strip 1 -C /usr/bin docker/docker \
+    && chmod +x /usr/bin/docker \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY agents/ ./agents/
+COPY pipelines/ ./pipelines/
+# COPY tasks.py config.py calendar_rules.py ./
+COPY tasks.py registry.py config.py calendar_rules.py db.py ./
+
+CMD ["celery", "-A", "tasks", "worker", "--loglevel=info", "--queues=high,default,low", "--concurrency=4"]

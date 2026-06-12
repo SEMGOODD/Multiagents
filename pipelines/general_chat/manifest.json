@@ -1,0 +1,13 @@
+{
+  "id": "general_chat",
+  "name": "Discussion Générale",
+  "description": "Utilisé pour les salutations, les questions théoriques, ou les discussions qui ne nécessitent pas d'écrire ou d'exécuter du code.",
+  "version": "1.0.0",
+  "author": "Betsaleel",
+  "entry_point": "graph.py:run_chat",
+  "blocked_tokens": 1000,
+  "inputs": {
+    "task": "string",
+    "language": "string"
+  }
+}

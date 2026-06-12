@@ -1,0 +1,12 @@
+{
+  "id": "tdd_generation",
+  "name": "Génération de code TDD",
+  "description": "Génère du code à partir d'une description, écrit des tests pytest, et corrige le code itérativement.",
+  "version": "1.0.0",
+  "author": "Betsaleel",
+  "entry_point": "graph.py:run_tdd",
+  "inputs": {
+    "task": "string",
+    "language": "string"
+  }
+}

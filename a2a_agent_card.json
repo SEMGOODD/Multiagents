@@ -1,0 +1,62 @@
+{
+  "name": "Multi-Agent Education Platform",
+  "description": "Plateforme multi-agents pour l'éducation: TDD pipeline, Code Review, et plus. Supporte le traitement asynchrone de tâches de développement logiciel.",
+  "version": "1.0.0",
+  "protocolVersion": "1.0",
+  "provider": {
+    "organization": "CY Tech",
+    "url": "http://localhost:8080"
+  },
+  "defaultInputModes": ["text/plain", "application/json"],
+  "defaultOutputModes": ["application/json"],
+  "capabilities": {
+    "streaming": false,
+    "pushNotifications": false
+  },
+  "security": [
+    {
+      "apiKeyAuth": []
+    }
+  ],
+  "securitySchemes": {
+    "apiKeyAuth": {
+      "type": "apiKey",
+      "in": "header",
+      "name": "X-API-Key"
+    }
+  },
+  "supportedInterfaces": [
+    {
+      "protocolBinding": "JSONRPC",
+      "url": "http://localhost:8080/a2a"
+    }
+  ],
+  "skills": [
+    {
+      "id": "tdd_pipeline",
+      "name": "TDD Code Generation",
+      "description": "Génère du code via Test-Driven Development: écrit les tests d'abord, puis le code, puis corrige jusqu'à ce que tous les tests passent. Utilise LangGraph avec Gemma-4.",
+      "tags": ["tdd", "code-generation", "testing", "python", "javascript"],
+      "examples": [
+        "Write a function that checks if a number is prime",
+        "Create a stack data structure with push, pop, and peek",
+        "Implement binary search on a sorted list"
+      ],
+      "inputModes": ["text/plain"],
+      "outputModes": ["application/json"]
+    },
+    {
+      "id": "code_review",
+      "name": "Code Review & Improvement",
+      "description": "Analyse du code source: lecture, revue de qualité, suggestions d'amélioration, génération de tests, et rapport détaillé. Pipeline: reader → reviewer → improver → tester → reporter.",
+      "tags": ["code-review", "analysis", "improvement", "testing", "quality"],
+      "examples": [
+        "Review this Python function for best practices",
+        "Analyze this code for security vulnerabilities",
+        "Suggest improvements for this sorting implementation"
+      ],
+      "inputModes": ["application/json"],
+      "outputModes": ["application/json"]
+    }
+  ]
+}

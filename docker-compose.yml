@@ -1,0 +1,157 @@
+version: "3.9"
+
+volumes:
+  hf_cache:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: /home/pfeagent/.cache/huggingface
+  pgdata:
+    driver: local
+  shared_tmp:
+    driver: local
+
+services:
+
+  redis:
+    image: redis:7-alpine
+    container_name: redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    command: redis-server --maxmemory 2gb --maxmemory-policy allkeys-lru
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # vllm:
+  #   image: vllm/vllm-openai:gemma4-0505-cu130
+  #   container_name: vllm-gemma4
+  #   restart: unless-stopped
+  #   ipc: host
+  #   network_mode: host
+  #   runtime: nvidia
+  #   volumes:
+  #     - hf_cache:/root/.cache/huggingface
+  #     - /home/pfeagent/nvidia-libs:/nvidia-libs 
+  #   environment:
+  #     - LD_LIBRARY_PATH=/nvidia-libs
+  #     - CUDA_VISIBLE_DEVICES=0
+  #   devices:
+  #     - /dev/nvidia0:/dev/nvidia0
+  #     - /dev/nvidiactl:/dev/nvidiactl
+  #     - /dev/nvidia-uvm:/dev/nvidia-uvm
+  #     - /dev/nvidia-uvm-tools:/dev/nvidia-uvm-tools
+  #   command: >
+  #     --model google/gemma-4-E4B-it
+  #     --max-model-len 32768
+  #     --gpu-memory-utilization 0.85
+  #     --limit-mm-per-prompt {"audio":0}
+  #     --dtype bfloat16
+  #     --host 0.0.0.0
+  #     --port 8000
+  #   healthcheck:
+  #     test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+  #     interval: 30s
+  #     timeout: 10s
+  #     retries: 5
+  #     start_period: 120s
+
+  celery:
+    build:
+      context: .
+      dockerfile: Dockerfile.celery
+    container_name: celery-worker
+    restart: unless-stopped
+    depends_on:
+      redis:
+        condition: service_healthy
+    volumes:
+      - /tmp/multiagent:/tmp/multiagent
+      - /var/run/docker.sock:/var/run/docker.sock
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      DATABASE_URL: postgresql://Omniscient:qebVZuLhX78kuaOPHQP0y8mE3bwq@db:5432/multiagent
+      VLLM_URL: http://host.docker.internal:8000
+      OLLAMA_URL: http://host.docker.internal:11434
+      VLLM_DEFAULT_MODEL: google/gemma-4-E4B-it
+      SHARED_TMP: /tmp/multiagent
+    command: >
+      celery -A tasks worker
+      --loglevel=info
+      --queues=high,default,low
+      --concurrency=4
+      --hostname=worker@%h
+
+  db:
+    image: postgres:15-alpine
+    container_name: our-database
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: Omniscient
+      POSTGRES_PASSWORD: qebVZuLhX78kuaOPHQP0y8mE3bwq
+      POSTGRES_DB: multiagent
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    container_name: multiagent-api
+    restart: unless-stopped
+    depends_on:
+      redis:
+        condition: service_healthy
+    ports:
+      - "8081:8080"
+    volumes:
+      - /tmp/multiagent:/tmp/multiagent
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      DATABASE_URL: postgresql://Omniscient:qebVZuLhX78kuaOPHQP0y8mE3bwq@db:5432/multiagent
+      VLLM_URL: http://host.docker.internal:8000
+      OLLAMA_URL: http://host.docker.internal:11434
+      VLLM_DEFAULT_MODEL: google/gemma-4-E4B-it
+      SHARED_TMP: /tmp/multiagent
+    command: uvicorn api:app --host 0.0.0.0 --port 8080 --workers 2
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+  mcp:
+    build:
+      context: .
+      dockerfile: Dockerfile.mcp
+    container_name: multiagent-mcp
+    restart: unless-stopped
+    depends_on:
+      redis:
+        condition: service_healthy
+    ports:
+      - "8090:8090"
+    volumes:
+      - shared_tmp:/tmp/multiagent
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      DATABASE_URL: postgresql://Omniscient:qebVZuLhX78kuaOPHQP0y8mE3bwq@db:5432/multiagent
+      VLLM_URL: http://host.docker.internal:8000
+      OLLAMA_URL: http://host.docker.internal:11434
+      VLLM_DEFAULT_MODEL: google/gemma-4-E4B-it
+      SHARED_TMP: /tmp/multiagent
+      MCP_PORT: "8090"
+    command: python mcp_server.py --sse
